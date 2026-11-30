@@ -26,6 +26,8 @@ Cline / pi / opencode / ... ──► http://localhost:4000/v1   (one provider f
 - **Context limits** per provider or model: long requests skip providers that cannot hold them.
 - **Silent truncation detection** and a **probe** command measuring a provider's real context.
 - **Streaming (SSE)** passed through chunk by chunk, no buffering.
+- **Request normalization** for providers with a strict Mistral-like schema: OpenAI-only fields
+  sent by some clients (opencode...) are rewritten or dropped.
 - **Virtual models** (optional): one name grouping models that are named differently on each
   provider.
 - Works with any OpenAI-compatible client: nothing is tool-specific.
@@ -238,6 +240,34 @@ non-English text use more tokens per character). The tool itself must also know 
 context to compact its history in time: give it the context of the provider(s) you want it to
 fit in (the client templates use the largest known limit of each model).
 
+### Request normalization
+
+Some providers sit behind a gateway that validates every request body against the Mistral API
+schema and rejects any field it does not know with
+`400 {"message":"Bad Request","status":400,"detail":"OASValidation"}`. OpenAI clients send such
+fields, sometimes without a setting to turn them off (opencode through
+`@ai-sdk/openai-compatible`). Before forwarding a `/chat/completions` request, the proxy therefore:
+
+| Sent by the client | Forwarded as |
+|--------------------|--------------|
+| `max_completion_tokens` | `max_tokens` (an existing `max_tokens` is kept) |
+| `stream_options`, `store`, `reasoning_effort`, `parallel_tool_calls` | removed |
+| `strict` in `tools[].function` | removed |
+| `"role": "developer"` messages | `"role": "system"` |
+
+A request that needs none of this is forwarded byte for byte. Other endpoints are never changed.
+Dropping `stream_options` does not lose the token usage of streamed answers: Mistral sends it in
+the last chunk anyway, so silent truncation detection keeps working (check that the proxy logs
+`upstream counted N` for streamed requests).
+
+The normalization applies to every provider. A real OpenAI provider would suffer from it (recent
+OpenAI models reject `max_tokens`, and the streamed usage needs `stream_options`): if one is
+added, the normalization will have to become a per-provider setting.
+
+With `LOG_LEVEL=DEBUG`, the changes made to each request are logged. When a provider rejects a
+request with a `400` (other than a context overflow), the proxy logs its error body at `INFO`, and
+the exact payload it sent at `DEBUG` (large, and it contains prompts and code).
+
 ### How provider statuses are handled
 
 | Provider answer | Proxy behaviour |
@@ -248,7 +278,7 @@ fit in (the client templates use the largest known limit of each model).
 | `401`, `403` | Logged as a configuration error; target set aside for `misconfiguredCooldown`; next target tried. |
 | `404` | Next target tried for this request only (unknown model or endpoint on that provider), no cooldown. |
 | `400`, `413` saying the context is too long | Next target tried for this request only, no cooldown. |
-| Other `4xx` (e.g. `400`) | Returned as is: the request itself is wrong, retrying would not help. |
+| Other `4xx` (e.g. `400`) | Returned as is: the request itself is wrong, retrying would not help. The provider's error body of a `400`/`413` is logged. |
 
 When every attempt fails, the client receives the last provider error, or a `429` with a
 `Retry-After` header when all targets are rate limited.
@@ -258,7 +288,7 @@ When every attempt fails, the client receives the last provider error, or a `429
 | Endpoint | Description |
 |----------|-------------|
 | `GET /v1/models`, `GET /v1/models/{id}` | Models served by the proxy (virtual first, then discovered, sorted), with their `upstreams` and, when every upstream's limit is known, the largest `context_length`. |
-| `* /v1/...` | Forwarded with failover: `chat/completions`, `completions`, `embeddings`, `responses`... Any path works as long as the providers support it. The `model` field is forwarded unchanged (rewritten only for virtual models). |
+| `* /v1/...` | Forwarded with failover: `chat/completions`, `completions`, `embeddings`, `responses`... Any path works as long as the providers support it. The `model` field is forwarded unchanged (rewritten only for virtual models); `chat/completions` requests are [normalized](#request-normalization). |
 | `GET /templates/opencode.json`, `GET /templates/pi.json` | Ready-to-paste client configurations listing every current model (see below). |
 | `GET /health` | Health of every target (no authentication): availability, cooldown, counters, `contextLimit`, `maxPromptTokensSeen`, `truncationsSuspected`. Always `200`; `status` is `ok` or `degraded`. |
 
@@ -325,6 +355,9 @@ Merge it by hand if you already have custom providers in that file. The template
 `contextWindow` is filled in when the proxy knows the model's context (configured or advertised
 limits). Other optional per-model fields: `maxTokens` (default 16384),
 `reasoning`, `input`. Then select a `llm-proxy` model from pi's model selector.
+
+No `compat` setting is needed for Mistral providers: the proxy already drops or rewrites the
+fields their schema rejects (see [Request normalization](#request-normalization)).
 
 ### opencode
 
@@ -422,7 +455,7 @@ mvn test
 
 The tests start fake providers in the JVM and check round-robin, model discovery (spreading,
 duplicates, filters, refresh, failures), context limits, silent truncation detection, the
-context probe, model rewriting, failover on 429/5xx/network errors,
+context probe, model rewriting, request normalization, failover on 429/5xx/network errors,
 cooldowns, waiting when all targets are cooling, 401/404 handling, streaming, models listing,
 client templates, authentication, and configuration validation.
 

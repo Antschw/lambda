@@ -373,6 +373,92 @@ class ProxyServerTest {
     assertThat(get("/health", false).statusCode()).isEqualTo(200);
   }
 
+  @Test
+  void normalizesChatCompletionsForStrictMistralSchemas() throws Exception {
+    startProxy(singleUpstream(), "");
+    String opencode =
+        """
+        {"model":"coder","max_completion_tokens":8192,"stream":false,
+         "stream_options":{"include_usage":true},"store":false,"reasoning_effort":"low",
+         "parallel_tool_calls":true,
+         "messages":[{"role":"developer","content":"rules"},{"role":"user","content":"hi"}],
+         "tools":[{"type":"function","function":{"name":"read","parameters":{},"strict":false}}]}
+        """;
+
+    assertThat(post("/v1/chat/completions", opencode).statusCode()).isEqualTo(200);
+
+    JsonNode sent = Responses.JSON.readTree(a.received().getFirst().body());
+    assertThat(sent.path("model").asText()).isEqualTo("model-a");
+    assertThat(sent.path("max_tokens").asInt()).isEqualTo(8192);
+    assertThat(sent.path("stream").asBoolean(true)).isFalse();
+    for (String field :
+        List.of(
+            "max_completion_tokens",
+            "stream_options",
+            "store",
+            "reasoning_effort",
+            "parallel_tool_calls")) {
+      assertThat(sent.has(field)).as(field).isFalse();
+    }
+    assertThat(sent.path("messages").findValuesAsText("role")).containsExactly("system", "user");
+    assertThat(sent.path("tools").get(0).path("function").has("strict")).isFalse();
+    assertThat(sent.path("tools").get(0).path("function").path("name").asText()).isEqualTo("read");
+  }
+
+  @Test
+  void returnsASchemaValidationErrorAsIsWithoutRetrying() throws Exception {
+    String rejection = "{\"message\":\"Bad Request\",\"status\":400,\"detail\":\"OASValidation\"}";
+    a.behave(FakeUpstream.status(400, rejection));
+    startProxy(threeUpstreams(), "");
+
+    HttpResponse<String> response = post("/v1/chat/completions", CHAT);
+
+    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(response.body()).isEqualTo(rejection);
+    assertThat(b.received()).isEmpty();
+    assertThat(c.received()).isEmpty();
+  }
+
+  @Test
+  void readsTheStreamedUsageSentWithoutStreamOptions() throws Exception {
+    a.behave((exchange, request) -> {
+      exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+      exchange.sendResponseHeaders(200, 0);
+      try (OutputStream out = exchange.getResponseBody()) {
+        out.write(
+            ("data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\n"
+                    + "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],"
+                    + "\"usage\":{\"prompt_tokens\":42,\"completion_tokens\":1}}\n\n"
+                    + "data: [DONE]\n\n")
+                .getBytes(StandardCharsets.UTF_8));
+      }
+    });
+    startProxy(singleUpstream(), "");
+
+    String streamed =
+        CHAT.replace("}]}", "}],\"stream\":true,\"stream_options\":{\"include_usage\":true}}");
+    assertThat(post("/v1/chat/completions", streamed).body()).contains("data: [DONE]");
+
+    assertThat(a.received().getFirst().body()).doesNotContain("stream_options");
+    JsonNode target = json(get("/health", false)).path("models").path("coder").get(0);
+    assertThat(target.path("maxPromptTokensSeen").asLong()).isEqualTo(42);
+  }
+
+  @Test
+  void doesNotNormalizeOtherEndpoints() throws Exception {
+    startProxy(
+        """
+        "upstreams": [{"name": "a", "baseUrl": "%s", "apiKey": "key-a", "passthroughModels": ["embed"]}],
+        """
+            .formatted(a.baseUrl()),
+        "");
+    String embeddings = "{\"model\":\"embed\",\"input\":\"hi\",\"store\":true}";
+
+    assertThat(post("/v1/embeddings", embeddings).statusCode()).isEqualTo(200);
+
+    assertThat(a.received().getFirst().body()).isEqualTo(embeddings);
+  }
+
   // --- helpers -------------------------------------------------------------------------------
 
   private String threeUpstreams() {

@@ -11,8 +11,9 @@ import java.util.Optional;
  * reported by the upstream and the finish reason.
  *
  * <p>Handles JSON bodies ({@code usage.prompt_tokens}, or {@code usage.input_tokens} for the
- * Responses API) and server-sent events, where the usage comes in a final chunk when the client
- * asked for it ({@code stream_options.include_usage}, which most agentic tools do).
+ * Responses API) and server-sent events, where the usage comes in a final chunk. Mistral sends that
+ * chunk on its own; OpenAI only with {@code stream_options.include_usage}, which {@link
+ * RequestNormalizer} removes from chat completion requests.
  */
 final class UsageObserver {
 

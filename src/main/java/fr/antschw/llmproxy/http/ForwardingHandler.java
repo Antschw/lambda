@@ -18,6 +18,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,8 +37,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Any path is forwarded ({@code /chat/completions}, {@code /completions}, {@code /embeddings},
  * {@code /responses}...), so tools relying on other endpoints keep working as long as the upstreams
- * support them. The JSON {@code model} field is rewritten for virtual models; every other field is
- * sent untouched.
+ * support them. The JSON {@code model} field is rewritten for virtual models, and {@code
+ * /chat/completions} requests are normalized by {@link RequestNormalizer}; everything else is sent
+ * untouched.
  *
  * <p>Failover is only possible before the first byte reaches the client. That is always the case
  * for a 429: the upstream status is known before its body, and the body is streamed only once a
@@ -99,6 +101,9 @@ final class ForwardingHandler {
   /** Size of an upstream error body kept to return to the client when every attempt failed. */
   private static final int MAX_ERROR_BODY = 64 * 1024;
 
+  /** Characters of a rejected request's upstream error body written to the logs. */
+  private static final int MAX_LOGGED_ERROR = 2048;
+
   private final ProxyConfig config;
   private final TargetPool pool;
   private final HttpClient client;
@@ -122,6 +127,15 @@ final class ForwardingHandler {
       body = in.readAllBytes();
     }
     ObjectNode json = parseJsonObject(body);
+    if (json != null && apiPath.equals(RequestNormalizer.CHAT_COMPLETIONS)) {
+      ObjectNode normalized = json.deepCopy();
+      List<String> changes = RequestNormalizer.normalizeChatCompletions(normalized);
+      if (!changes.isEmpty()) {
+        LOG.debug("Request normalized: {}", String.join(", ", changes));
+        json = normalized;
+        body = Responses.JSON.writeValueAsBytes(normalized);
+      }
+    }
     String requestedModel =
         json != null && json.path("model").isTextual() ? json.get("model").asText() : null;
 
@@ -195,11 +209,12 @@ final class ForwardingHandler {
       attempt++;
       String prefix = label + " -> " + target + " attempt " + attempt + "/" + retry.maxAttempts();
 
+      byte[] payload = payloadFor(body, json, route, target);
       HttpResponse<InputStream> response;
       try {
         response =
             client.send(
-                buildRequest(exchange, apiPath, body, json, route, target),
+                buildRequest(exchange, apiPath, payload, target),
                 HttpResponse.BodyHandlers.ofInputStream());
       } catch (HttpTimeoutException e) {
         Duration cooldown = pool.onRetryableFailure(target, Optional.empty(), false);
@@ -247,7 +262,13 @@ final class ForwardingHandler {
         case CLIENT_ERROR -> {
           FailedAttempt failure = FailedAttempt.of(response);
           if (!looksLikeContextOverflow(failure.body())) {
-            LOG.info("{}: {} (client error, not retried)", prefix, status);
+            LOG.info(
+                "{}: {} (client error, not retried): {}", prefix, status, loggable(failure.body()));
+            LOG.atDebug()
+                .setMessage("{}: rejected payload: {}")
+                .addArgument(prefix)
+                .addArgument(() -> new String(payload, StandardCharsets.UTF_8))
+                .log();
             sendRaw(exchange, status, failure);
             return;
           }
@@ -343,8 +364,7 @@ final class ForwardingHandler {
 
   /** Recognises the usual "context too long" errors of OpenAI-compatible servers. */
   static boolean looksLikeContextOverflow(byte[] body) {
-    String text =
-        new String(body, java.nio.charset.StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+    String text = new String(body, StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
     return CONTEXT_OVERFLOW_MARKERS.stream().anyMatch(text::contains);
   }
 
@@ -385,20 +405,31 @@ final class ForwardingHandler {
     }
   }
 
-  private HttpRequest buildRequest(
-      HttpExchange exchange,
-      String apiPath,
-      byte[] body,
-      ObjectNode json,
-      Route route,
-      Target target)
+  /** The body sent to a target: the request body, with the target's model for virtual models. */
+  private static byte[] payloadFor(byte[] body, ObjectNode json, Route route, Target target)
       throws IOException {
-    byte[] payload = body;
-    if (json != null && route.virtual()) {
-      ObjectNode copy = json.deepCopy();
-      copy.put("model", target.model());
-      payload = Responses.JSON.writeValueAsBytes(copy);
+    if (json == null || !route.virtual()) {
+      return body;
     }
+    ObjectNode copy = json.deepCopy();
+    copy.put("model", target.model());
+    return Responses.JSON.writeValueAsBytes(copy);
+  }
+
+  /** An upstream error body as a single log line, cut to {@link #MAX_LOGGED_ERROR} characters. */
+  static String loggable(byte[] body) {
+    String text =
+        new String(body, StandardCharsets.UTF_8).replaceAll("\\s*[\\r\\n]+\\s*", " ").strip();
+    if (text.isEmpty()) {
+      return "(empty body)";
+    }
+    return text.length() > MAX_LOGGED_ERROR
+        ? text.substring(0, MAX_LOGGED_ERROR) + "... (" + text.length() + " chars)"
+        : text;
+  }
+
+  private HttpRequest buildRequest(
+      HttpExchange exchange, String apiPath, byte[] payload, Target target) {
     String base = target.upstream().baseUrl().toString();
     if (base.endsWith("/")) {
       base = base.substring(0, base.length() - 1);
