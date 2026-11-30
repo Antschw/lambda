@@ -425,3 +425,9 @@ duplicates, filters, refresh, failures), context limits, silent truncation detec
 context probe, model rewriting, failover on 429/5xx/network errors,
 cooldowns, waiting when all targets are cooling, 401/404 handling, streaming, models listing,
 client templates, authentication, and configuration validation.
+
+## Code style
+
+The Java sources follow the [Google Java Style](https://google.github.io/styleguide/javaguide.html)
+(2-space indentation), enforced by google-java-format through Spotless: `mvn spotless:apply`
+formats the code, and `mvn verify` fails if a file is not formatted.
