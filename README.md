@@ -372,17 +372,17 @@ curl -s -H "Authorization: Bearer $LLM_PROXY_LOCAL_KEY" \
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "providers": {
+  "provider": {
     "llm-proxy": {
+      "npm": "@ai-sdk/openai-compatible",
       "name": "LLM Proxy",
-      "package": "@opencode/ai/providers/openai-compatible",
-      "settings": {
+      "options": {
         "baseURL": "http://localhost:4000/v1",
         "apiKey": "{env:LLM_PROXY_LOCAL_KEY}"
       },
       "models": {
-        "qwen3-coder": { "name": "qwen3-coder" },
-        "gpt-oss-120b": { "name": "gpt-oss-120b" }
+        "mistral-medium": { "name": "mistral-medium", "limit": { "context": 128000 } },
+        "mistral-small": { "name": "mistral-small" }
       }
     }
   }
@@ -390,11 +390,12 @@ curl -s -H "Authorization: Bearer $LLM_PROXY_LOCAL_KEY" \
 ```
 
 Merge the `llm-proxy` entry into your existing configuration, then pick a model with `/models`
-or set `"model": "llm-proxy/qwen3-coder"`. `limit.context` is filled in when the proxy knows
-the model's context; you may add `"output"` to it, e.g. `"limit": { "context": 128000, "output": 16384 }`.
+or set `"model": "llm-proxy/mistral-medium"`. `limit.context` is filled in when the proxy knows
+the model's context; you may add `"output"` to it, e.g. `"limit": { "context": 128000, "output": 8192 }`.
 
-Older opencode versions use `provider` / `npm: "@ai-sdk/openai-compatible"` / `options` instead:
-`/templates/opencode.json?format=legacy` produces that format.
+opencode sends OpenAI-only fields (`max_completion_tokens`, `stream_options`, `strict` in tool
+definitions) that Mistral providers reject; the proxy rewrites them (see
+[Request normalization](#request-normalization)), so no client setting is needed.
 
 ### Any other OpenAI-compatible tool
 

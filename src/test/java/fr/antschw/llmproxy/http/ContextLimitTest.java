@@ -204,7 +204,7 @@ class ContextLimitTest {
         .isEqualTo(128_000);
     assertThat(
             json(get("/templates/opencode.json"))
-                .path("providers")
+                .path("provider")
                 .path("llm-proxy")
                 .path("models")
                 .path("m1")

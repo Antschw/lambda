@@ -7,7 +7,6 @@ import com.sun.net.httpserver.HttpExchange;
 import fr.antschw.llmproxy.routing.TargetPool;
 import java.io.IOException;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -16,8 +15,8 @@ import java.util.Optional;
  * clients that need their model list declared in their own configuration file.
  *
  * <ul>
- *   <li>{@code GET /templates/opencode.json}: opencode configuration ({@code ?format=legacy} for
- *       versions using the older {@code provider}/{@code npm}/{@code options} keys)
+ *   <li>{@code GET /templates/opencode.json}: opencode configuration ({@code provider} entry using
+ *       {@code @ai-sdk/openai-compatible})
  *   <li>{@code GET /templates/pi.json}: pi {@code models.json}
  * </ul>
  *
@@ -46,15 +45,11 @@ final class TemplatesHandler {
    * @param name template file name, e.g. {@code opencode.json}
    */
   void handle(HttpExchange exchange, String name) throws IOException {
-    String query = exchange.getRequestURI().getQuery();
-    boolean legacy = query != null && List.of(query.split("&")).contains("format=legacy");
     String baseUrl = baseUrl(exchange);
     Map<String, Optional<Long>> models = new LinkedHashMap<>();
     pool.modelNames().forEach(model -> models.put(model, pool.largestContextLimit(model)));
     switch (name) {
-      case "opencode.json" ->
-          Responses.json(
-              exchange, 200, legacy ? opencodeLegacy(baseUrl, models) : opencode(baseUrl, models));
+      case "opencode.json" -> Responses.json(exchange, 200, opencode(baseUrl, models));
       case "pi.json" -> Responses.json(exchange, 200, pi(baseUrl, models));
       default ->
           Responses.error(
@@ -67,25 +62,6 @@ final class TemplatesHandler {
   }
 
   static ObjectNode opencode(String baseUrl, Map<String, Optional<Long>> models) {
-    ObjectNode root = NODES.objectNode().put("$schema", "https://opencode.ai/config.json");
-    ObjectNode provider =
-        root.putObject("providers")
-            .putObject(PROVIDER_ID)
-            .put("name", PROVIDER_NAME)
-            .put("package", "@opencode/ai/providers/openai-compatible");
-    provider
-        .putObject("settings")
-        .put("baseURL", baseUrl)
-        .put("apiKey", "{env:" + KEY_VARIABLE + "}");
-    ObjectNode list = provider.putObject("models");
-    models.forEach((model, limit) -> {
-      ObjectNode entry = list.putObject(model).put("name", model);
-      limit.ifPresent(tokens -> entry.putObject("limit").put("context", tokens));
-    });
-    return root;
-  }
-
-  static ObjectNode opencodeLegacy(String baseUrl, Map<String, Optional<Long>> models) {
     ObjectNode root = NODES.objectNode().put("$schema", "https://opencode.ai/config.json");
     ObjectNode provider =
         root.putObject("provider")

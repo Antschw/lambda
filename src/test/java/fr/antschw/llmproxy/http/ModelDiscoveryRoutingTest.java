@@ -172,18 +172,12 @@ class ModelDiscoveryRoutingTest {
     String baseUrl = "http://127.0.0.1:" + proxy.port() + "/v1";
 
     JsonNode opencode = json(get("/templates/opencode.json"));
-    JsonNode provider = opencode.path("providers").path("llm-proxy");
-    assertThat(provider.path("package").asText())
-        .isEqualTo("@opencode/ai/providers/openai-compatible");
-    assertThat(provider.path("settings").path("baseURL").asText()).isEqualTo(baseUrl);
-    assertThat(provider.path("settings").path("apiKey").asText())
+    JsonNode provider = opencode.path("provider").path("llm-proxy");
+    assertThat(provider.path("npm").asText()).isEqualTo("@ai-sdk/openai-compatible");
+    assertThat(provider.path("options").path("baseURL").asText()).isEqualTo(baseUrl);
+    assertThat(provider.path("options").path("apiKey").asText())
         .isEqualTo("{env:LLM_PROXY_LOCAL_KEY}");
     assertThat(names(provider.path("models").fieldNames())).containsExactly("m1", "org/m2");
-
-    JsonNode legacy =
-        json(get("/templates/opencode.json?format=legacy")).path("provider").path("llm-proxy");
-    assertThat(legacy.path("npm").asText()).isEqualTo("@ai-sdk/openai-compatible");
-    assertThat(legacy.path("options").path("baseURL").asText()).isEqualTo(baseUrl);
 
     JsonNode pi = json(get("/templates/pi.json")).path("providers").path("llm-proxy");
     assertThat(pi.path("api").asText()).isEqualTo("openai-completions");
