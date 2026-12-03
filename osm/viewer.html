@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paris – OSM Carto hors ligne</title>
+  <link rel="stylesheet" href="assets/vendor/maplibre-gl/maplibre-gl.css">
+  <style>
+    html, body, #map { margin: 0; height: 100%; }
+    #panel { position: absolute; top: 10px; left: 10px; z-index: 1; background: #fff; padding: 6px 8px;
+             border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.3); font: 13px sans-serif; }
+  </style>
+</head>
+<body>
+<div id="panel">
+  <label>Style :
+    <select id="style">
+      <option value="osm-carto">OSM Carto (complet)</option>
+      <option value="osm-carto-lite">OSM Carto (navigation)</option>
+      <option value="osm-streets-parks">Rues et parcs</option>
+    </select>
+  </label>
+</div>
+<div id="map"></div>
+<script type="module">
+  // Visionneuse servie par osm/tools/serve.py : aucune ressource externe.
+  import * as maplibregl from "./assets/vendor/maplibre-gl/maplibre-gl.mjs";
+  const params = new URLSearchParams(location.search);
+  const select = document.getElementById("style");
+  select.value = params.get("style") || "osm-carto";
+  const map = window.map = new maplibregl.Map({
+    container: "map",
+    style: `styles/${select.value}.json`,
+    hash: true,
+    center: [2.36, 48.879], zoom: 14, maxZoom: 20,
+    maxBounds: [[2.25, 48.83], [2.47, 48.93]],
+    preserveDrawingBuffer: params.has("capture"),
+  });
+  map.addControl(new maplibregl.NavigationControl());
+  map.addControl(new maplibregl.ScaleControl());
+  map.on("error", (e) => console.log("ERREUR", e.error && e.error.message));
+  map.on("idle", () => { window.ready = true; });
+  // Voile gris hors de l'emprise de l'extrait (bounds de paris.mbtiles) : aux petits
+  // zooms, les polygones coupés au bord de l'extrait formeraient des artefacts.
+  const [w, s, e, n] = [2.317, 48.862, 2.403, 48.896];
+  map.on("style.load", () => {
+    map.addSource("hors-extrait", { type: "geojson", data: { type: "Polygon", coordinates: [
+      [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
+      [[w, s], [w, n], [e, n], [e, s], [w, s]]] } });
+    map.addLayer({ id: "hors-extrait", type: "fill", source: "hors-extrait",
+                   paint: { "fill-color": "#e5e3df", "fill-opacity": 0.85 } });
+  });
+  select.addEventListener("change", () => {
+    window.ready = false;
+    map.setStyle(`styles/${select.value}.json`);
+    params.set("style", select.value);
+    history.replaceState(null, "", `?${params}${location.hash}`);
+  });
+</script>
+</body>
+</html>

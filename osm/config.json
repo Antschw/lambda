@@ -1,0 +1,19 @@
+{
+  "options": {
+    "paths": {
+      "root": ".",
+      "styles": ".",
+      "fonts": "assets/fonts",
+      "sprites": ".",
+      "mbtiles": "."
+    }
+  },
+  "styles": {
+    "osm-carto": { "style": "osm-carto.json" },
+    "osm-carto-lite": { "style": "osm-carto-lite.json" },
+    "osm-streets-parks": { "style": "osm-streets-parks.json" }
+  },
+  "data": {
+    "paris.mbtiles": { "mbtiles": "paris.mbtiles" }
+  }
+}

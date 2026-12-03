@@ -1,0 +1,667 @@
+{
+ "amenity-arts_centre": {
+  "x": 66,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-atm": {
+  "x": 96,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-bank": {
+  "x": 126,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-bar": {
+  "x": 30,
+  "y": 154,
+  "width": 24,
+  "height": 24,
+  "pixelRatio": 2
+ },
+ "amenity-bicycle_rental": {
+  "x": 156,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-cafe": {
+  "x": 186,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-car_rental": {
+  "x": 216,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-car_wash": {
+  "x": 246,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-cinema": {
+  "x": 276,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-clinic": {
+  "x": 306,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-community_centre": {
+  "x": 336,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-courthouse": {
+  "x": 366,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-dentist": {
+  "x": 396,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-doctors": {
+  "x": 426,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-fast_food": {
+  "x": 456,
+  "y": 0,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-fire_station": {
+  "x": 0,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-hospital": {
+  "x": 30,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-ice_cream": {
+  "x": 60,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-library": {
+  "x": 90,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-marketplace": {
+  "x": 120,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-nightclub": {
+  "x": 150,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-pharmacy": {
+  "x": 180,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-place_of_worship": {
+  "x": 210,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-police": {
+  "x": 240,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-post_office": {
+  "x": 270,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-pub": {
+  "x": 56,
+  "y": 154,
+  "width": 24,
+  "height": 24,
+  "pixelRatio": 2
+ },
+ "amenity-restaurant": {
+  "x": 300,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-theatre": {
+  "x": 330,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-toilets": {
+  "x": 360,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-townhall": {
+  "x": 390,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "amenity-veterinary": {
+  "x": 420,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "historic-archaeological_site": {
+  "x": 450,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "historic-castle": {
+  "x": 480,
+  "y": 34,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "historic-memorial": {
+  "x": 0,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "historic-monument": {
+  "x": 30,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "leisure-playground": {
+  "x": 60,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "leisure-sports_centre": {
+  "x": 34,
+  "y": 0,
+  "width": 30,
+  "height": 30,
+  "pixelRatio": 2
+ },
+ "oneway": {
+  "x": 180,
+  "y": 154,
+  "width": 24,
+  "height": 10,
+  "pixelRatio": 2
+ },
+ "oneway-major": {
+  "x": 206,
+  "y": 154,
+  "width": 24,
+  "height": 10,
+  "pixelRatio": 2
+ },
+ "pt-bus_station": {
+  "x": 90,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "pt-bus_stop": {
+  "x": 108,
+  "y": 154,
+  "width": 20,
+  "height": 20,
+  "pixelRatio": 2
+ },
+ "pt-ferry_terminal": {
+  "x": 120,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "pt-helipad": {
+  "x": 0,
+  "y": 0,
+  "width": 32,
+  "height": 32,
+  "pixelRatio": 2
+ },
+ "pt-station": {
+  "x": 130,
+  "y": 154,
+  "width": 18,
+  "height": 18,
+  "pixelRatio": 2
+ },
+ "pt-subway": {
+  "x": 150,
+  "y": 154,
+  "width": 14,
+  "height": 14,
+  "pixelRatio": 2
+ },
+ "pt-tram_stop": {
+  "x": 232,
+  "y": 154,
+  "width": 10,
+  "height": 10,
+  "pixelRatio": 2
+ },
+ "religion-buddhist": {
+  "x": 150,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "religion-christian": {
+  "x": 180,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "religion-jewish": {
+  "x": 210,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "religion-muslim": {
+  "x": 240,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-alcohol": {
+  "x": 270,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-bakery": {
+  "x": 300,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-beauty": {
+  "x": 330,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-beverages": {
+  "x": 360,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-bicycle": {
+  "x": 390,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-butcher": {
+  "x": 420,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-car": {
+  "x": 450,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-chemist": {
+  "x": 480,
+  "y": 64,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-clothes": {
+  "x": 0,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-computer": {
+  "x": 30,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-convenience": {
+  "x": 60,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-department_store": {
+  "x": 90,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-doityourself": {
+  "x": 120,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-dry_cleaning": {
+  "x": 150,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-florist": {
+  "x": 180,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-furniture": {
+  "x": 210,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-garden_centre": {
+  "x": 240,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-generic": {
+  "x": 166,
+  "y": 154,
+  "width": 12,
+  "height": 12,
+  "pixelRatio": 2
+ },
+ "shop-gift": {
+  "x": 270,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-greengrocer": {
+  "x": 300,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-hairdresser": {
+  "x": 330,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-hardware": {
+  "x": 360,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-jewelry": {
+  "x": 390,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-laundry": {
+  "x": 420,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-mall": {
+  "x": 450,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-mobile_phone": {
+  "x": 480,
+  "y": 94,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-newsagent": {
+  "x": 0,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-optician": {
+  "x": 30,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-outdoor": {
+  "x": 60,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-shoes": {
+  "x": 90,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-sports": {
+  "x": 120,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-stationery": {
+  "x": 150,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-supermarket": {
+  "x": 180,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-toys": {
+  "x": 210,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-travel_agency": {
+  "x": 240,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "shop-video": {
+  "x": 270,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "site-parking": {
+  "x": 82,
+  "y": 154,
+  "width": 24,
+  "height": 24,
+  "pixelRatio": 2
+ },
+ "tourism-artwork": {
+  "x": 300,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-guest_house": {
+  "x": 330,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-hostel": {
+  "x": 360,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-hotel": {
+  "x": 390,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-information": {
+  "x": 420,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-museum": {
+  "x": 450,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-picnic_site": {
+  "x": 480,
+  "y": 124,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ },
+ "tourism-viewpoint": {
+  "x": 0,
+  "y": 154,
+  "width": 28,
+  "height": 28,
+  "pixelRatio": 2
+ }
+}
