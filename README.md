@@ -289,6 +289,14 @@ For a requested model matching a pattern (the name the client sends, e.g. a virt
   on a tie), e.g. `xhigh` → `max` when the provider only lists up to `high` and `max`;
 - an unknown value is dropped, so the provider applies its default.
 
+> **Measure the accepted efforts per provider.** Some gateways validate requests against the
+> Mistral API schema, which only accepts `reasoning_effort` `none` and `high`, whatever the model
+> behind it. A model documented with seven levels may then accept only two through that
+> provider, and any other value is rejected with `400 OASValidation`. Do not copy the list from the
+> model's documentation: send each value through the provider (the proxy logs the provider's error
+> body on a `400`) and list only those that pass, e.g. `"mistral-medium*": ["none", "high"]`.
+> Requests asking for another level are then sent the closest accepted one.
+
 The client templates declare these models as reasoning models with one level per accepted effort:
 opencode `variants` (each setting `reasoningEffort`) and a pi `thinkingLevelMap` (pi's `off` sends
 `none`; levels the model does not accept are hidden). The thinking itself is streamed back as the
