@@ -44,7 +44,12 @@ public final class ReasoningModels {
               .peek(value -> {
                 if (!LEVELS.contains(value)) {
                   throw new IllegalArgumentException(
-                      "unknown effort '" + value + "' for '" + glob + "', expected one of " + LEVELS);
+                      "unknown effort '"
+                          + value
+                          + "' for '"
+                          + glob
+                          + "', expected one of "
+                          + LEVELS);
                 }
               })
               .distinct()

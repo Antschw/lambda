@@ -103,14 +103,12 @@ class RequestNormalizerTest {
     assertThat(RequestNormalizer.normalizeChatCompletions(kept, reasoning)).isEmpty();
     assertThat(kept.path("reasoning_effort").asText()).isEqualTo("high");
 
-    ObjectNode clamped =
-        parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"xhigh\"}");
+    ObjectNode clamped = parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"xhigh\"}");
     assertThat(RequestNormalizer.normalizeChatCompletions(clamped, reasoning))
         .containsExactly("replaced reasoning_effort xhigh with max");
     assertThat(clamped.path("reasoning_effort").asText()).isEqualTo("max");
 
-    ObjectNode unknown =
-        parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"turbo\"}");
+    ObjectNode unknown = parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"turbo\"}");
     assertThat(RequestNormalizer.normalizeChatCompletions(unknown, reasoning))
         .containsExactly("removed reasoning_effort");
 

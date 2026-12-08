@@ -173,10 +173,10 @@ class ConfigLoaderTest {
             "charsPerToken must be greater than 0"),
         Arguments.of(passthrough + ", \"context\": {\"truncationRatio\": 2}}", "truncationRatio"),
         Arguments.of(
-            passthrough + ", \"reasoningModels\": {\"m\": [\"turbo\"]}}",
-            "unknown effort 'turbo'"),
-        Arguments.of(
-            passthrough + ", \"reasoningModels\": {\"m\": \"high\"}}", "must be a list"));
+            passthrough + ", \"reasoningModels\": {\"m\": [\"turbo\"]}}", "unknown effort 'turbo'"),
+        Arguments.of(passthrough + ", \"reasoningModels\": {\"m\": \"high\"}}", "must be a list"),
+        Arguments.of(passthrough + ", \"reasoningModels\": {\"m\": []}}", "no effort listed"),
+        Arguments.of(passthrough + ", \"reasoningModels\": [\"m\"]}", "must be an object"));
   }
 
   @ParameterizedTest

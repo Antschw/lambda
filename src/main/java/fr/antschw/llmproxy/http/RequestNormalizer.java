@@ -20,8 +20,8 @@ import java.util.Optional;
  *   <li>renames {@code max_completion_tokens} to {@code max_tokens} (an existing {@code max_tokens}
  *       wins);
  *   <li>removes {@code stream_options}, {@code store} and {@code parallel_tool_calls};
- *   <li>removes {@code reasoning_effort}, except for the configured {@link ReasoningModels}: there it
- *       is kept, or replaced by the closest effort the model accepts;
+ *   <li>removes {@code reasoning_effort}, except for the configured {@link ReasoningModels}: there
+ *       it is kept, or replaced by the closest effort the model accepts;
  *   <li>removes {@code strict} from every {@code tools[].function};
  *   <li>turns the {@code developer} message role into {@code system}.
  * </ul>
