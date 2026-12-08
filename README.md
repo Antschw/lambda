@@ -256,6 +256,7 @@ fields, sometimes without a setting to turn them off (opencode through
 | `reasoning_effort` | removed, except for [reasoning models](#reasoning-models) |
 | `strict` in `tools[].function` | removed |
 | `"role": "developer"` messages | `"role": "system"` |
+| `reasoning`, `reasoning_content`, `reasoning_details`, `reasoning_text`, `thinking` in `messages[]` | removed (the model no longer sees its previous turns' reasoning; the current turn's reasoning is streamed back untouched) |
 
 A request that needs none of this is forwarded byte for byte. Other endpoints are never changed.
 Dropping `stream_options` does not lose the token usage of streamed answers: Mistral sends it in
@@ -301,6 +302,11 @@ The client templates declare these models as reasoning models with one level per
 opencode `variants` (each setting `reasoningEffort`) and a pi `thinkingLevelMap` (pi's `off` sends
 `none`; levels the model does not accept are hidden). The thinking itself is streamed back as the
 provider sends it (`reasoning_content` or `reasoning` in the deltas), untouched.
+
+Clients such as pi then resend that reasoning in the history, as an extra field on the previous
+assistant messages (`{"role": "assistant", "content": null, "reasoning": "...", "tool_calls": [...]}`).
+Mistral-schema gateways reject it with `400 OASValidation`, which would break every request after
+the first tool call: the proxy strips it (see [Request normalization](#request-normalization)).
 
 Providers list the same model under different ids (`thinkingmachines/inkling-2-mini`,
 `thinkingmachines/Inkling-2-Mini`...): a [virtual model](#virtual-models-optional) gives it one

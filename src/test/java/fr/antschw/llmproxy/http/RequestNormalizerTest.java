@@ -2,6 +2,7 @@ package fr.antschw.llmproxy.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import fr.antschw.llmproxy.routing.ReasoningModels;
 import java.io.IOException;
@@ -116,6 +117,26 @@ class RequestNormalizerTest {
     assertThat(RequestNormalizer.normalizeChatCompletions(other, reasoning))
         .containsExactly("removed reasoning_effort");
     assertThat(other.has("reasoning_effort")).isFalse();
+  }
+
+  @Test
+  void removesReasoningEchoedInHistory() throws IOException {
+    ObjectNode request =
+        parse(
+            """
+            {"model":"m","messages":[{"role":"user","content":"q"},
+             {"role":"assistant","content":null,"reasoning":"thought","reasoning_content":"thought",
+              "tool_calls":[{"id":"1","type":"function","function":{"name":"read","arguments":"{}"}}]},
+             {"role":"tool","tool_call_id":"1","content":"r"}]}
+            """);
+
+    assertThat(RequestNormalizer.normalizeChatCompletions(request))
+        .containsExactly("removed reasoning from 2 history message(s)");
+    JsonNode assistant = request.path("messages").get(1);
+    assertThat(assistant.has("reasoning")).isFalse();
+    assertThat(assistant.has("reasoning_content")).isFalse();
+    assertThat(assistant.path("tool_calls").size()).isEqualTo(1);
+    assertThat(assistant.get("content").isNull()).isTrue();
   }
 
   private static ObjectNode parse(String json) throws IOException {

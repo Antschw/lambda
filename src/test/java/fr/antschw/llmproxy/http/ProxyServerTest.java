@@ -406,6 +406,38 @@ class ProxyServerTest {
   }
 
   @Test
+  void stripsReasoningEchoedInHistory() throws Exception {
+    startProxy(singleUpstream(), "");
+    String multiTurn =
+        """
+        {"model":"coder","stream":false,"messages":[
+          {"role":"user","content":"read the file"},
+          {"role":"assistant","content":null,"reasoning":"I should read it first.",
+           "tool_calls":[{"id":"call_1","type":"function",
+                          "function":{"name":"read","arguments":"{\\"path\\":\\"a.txt\\"}"}}]},
+          {"role":"tool","tool_call_id":"call_1","content":"hello"},
+          {"role":"user","content":"and now?"}]}
+        """;
+
+    assertThat(post("/v1/chat/completions", multiTurn).statusCode()).isEqualTo(200);
+
+    JsonNode messages = Responses.JSON.readTree(a.received().getFirst().body()).path("messages");
+    assertThat(messages).hasSize(4);
+    JsonNode assistant = messages.get(1);
+    assertThat(assistant.has("reasoning")).isFalse();
+    assertThat(assistant.get("content").isNull()).isTrue();
+    JsonNode call = assistant.path("tool_calls").get(0);
+    assertThat(assistant.path("tool_calls")).hasSize(1);
+    assertThat(call.path("id").asText()).isEqualTo("call_1");
+    assertThat(call.path("type").asText()).isEqualTo("function");
+    assertThat(call.path("function").path("name").asText()).isEqualTo("read");
+    assertThat(call.path("function").path("arguments").asText()).isEqualTo("{\"path\":\"a.txt\"}");
+    assertThat(messages.get(2).path("tool_call_id").asText()).isEqualTo("call_1");
+    assertThat(messages.get(2).path("content").asText()).isEqualTo("hello");
+    assertThat(messages.get(3).path("content").asText()).isEqualTo("and now?");
+  }
+
+  @Test
   void returnsASchemaValidationErrorAsIsWithoutRetrying() throws Exception {
     String rejection = "{\"message\":\"Bad Request\",\"status\":400,\"detail\":\"OASValidation\"}";
     a.behave(FakeUpstream.status(400, rejection));
