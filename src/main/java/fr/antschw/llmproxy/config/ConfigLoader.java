@@ -3,6 +3,7 @@ package fr.antschw.llmproxy.config;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.antschw.llmproxy.routing.ReasoningModels;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -156,8 +157,44 @@ public final class ConfigLoader {
       throw new ConfigException("context.truncationRatio must be greater than 0 and at most 1");
     }
 
+    Map<String, List<String>> reasoningModels = parseReasoningModels(root.path("reasoningModels"));
+
     return new ProxyConfig(
-        listen, localKeys, upstreams, models, defaultModel, retry, timeouts, discovery, context);
+        listen,
+        localKeys,
+        upstreams,
+        models,
+        defaultModel,
+        retry,
+        timeouts,
+        discovery,
+        context,
+        reasoningModels);
+  }
+
+  private Map<String, List<String>> parseReasoningModels(JsonNode node) {
+    Map<String, List<String>> result = new LinkedHashMap<>();
+    if (node.isMissingNode() || node.isNull()) {
+      return result;
+    }
+    if (!node.isObject()) {
+      throw new ConfigException(
+          "'reasoningModels' must be an object: model glob pattern -> list of efforts");
+    }
+    node.properties()
+        .forEach(e -> {
+          if (!e.getValue().isArray()) {
+            throw new ConfigException(
+                "reasoningModels '" + e.getKey() + "' must be a list of efforts");
+          }
+          result.put(substitute(e.getKey()), strings(e.getValue()));
+        });
+    try {
+      new ReasoningModels(result);
+    } catch (IllegalArgumentException e) {
+      throw new ConfigException("reasoningModels: " + e.getMessage());
+    }
+    return result;
   }
 
   private List<ProxyConfig.Upstream> parseUpstreams(JsonNode node) {

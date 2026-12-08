@@ -143,6 +143,7 @@ The minimal configuration lists the providers; models are discovered:
 | `upstreams[].maxContextTokens` | none | Context size of this provider's models, in tokens. Requests estimated larger skip this provider. |
 | `upstreams[].modelContextTokens` | `{}` | Context size by model glob pattern (first match wins), e.g. `{"*-128k": 128000}`; overrides `maxContextTokens`. |
 | `models` | `{}` | Optional virtual models: name → list of `{ "upstream", "model" }` targets, see below. |
+| `reasoningModels` | `{}` | Models with a tunable reasoning effort: glob pattern → accepted `reasoning_effort` values (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`), first match wins. See [Reasoning models](#reasoning-models). |
 | `defaultModel` | none | Virtual model used when the request has no or an unknown `model`. |
 | `context.charsPerToken` | `3.5` | Characters per token used to estimate request sizes. Lower is more cautious. |
 | `context.truncationRatio` | `0.6` | A response whose `prompt_tokens` is below this share of the estimate is reported as a possible silent truncation. |
@@ -251,7 +252,8 @@ fields, sometimes without a setting to turn them off (opencode through
 | Sent by the client | Forwarded as |
 |--------------------|--------------|
 | `max_completion_tokens` | `max_tokens` (an existing `max_tokens` is kept) |
-| `stream_options`, `store`, `reasoning_effort`, `parallel_tool_calls` | removed |
+| `stream_options`, `store`, `parallel_tool_calls` | removed |
+| `reasoning_effort` | removed, except for [reasoning models](#reasoning-models) |
 | `strict` in `tools[].function` | removed |
 | `"role": "developer"` messages | `"role": "system"` |
 
@@ -267,6 +269,34 @@ added, the normalization will have to become a per-provider setting.
 With `LOG_LEVEL=DEBUG`, the changes made to each request are logged. When a provider rejects a
 request with a `400` (other than a context overflow), the proxy logs its error body at `INFO`, and
 the exact payload it sent at `DEBUG` (large, and it contains prompts and code).
+
+### Reasoning models
+
+Some models (e.g. Thinking Machines' Inkling 2 Mini) take a `reasoning_effort` that sets how much
+they think before answering. Since `reasoning_effort` is dropped for Mistral-like providers, list
+these models with the efforts their providers accept:
+
+```json
+"reasoningModels": {
+  "*inkling-2-mini*": ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+}
+```
+
+For a requested model matching a pattern (the name the client sends, e.g. a virtual model name):
+
+- `reasoning_effort` is forwarded as is when the model accepts it;
+- a known effort the model does not accept is replaced by the closest accepted one (the higher one
+  on a tie), e.g. `xhigh` → `max` when the provider only lists up to `high` and `max`;
+- an unknown value is dropped, so the provider applies its default.
+
+The client templates declare these models as reasoning models with one level per accepted effort:
+opencode `variants` (each setting `reasoningEffort`) and a pi `thinkingLevelMap` (pi's `off` sends
+`none`; levels the model does not accept are hidden). The thinking itself is streamed back as the
+provider sends it (`reasoning_content` or `reasoning` in the deltas), untouched.
+
+Providers list the same model under different ids (`thinkingmachines/inkling-2-mini`,
+`thinkingmachines/Inkling-2-Mini`...): a [virtual model](#virtual-models-optional) gives it one
+name in every tool.
 
 ### How provider statuses are handled
 
@@ -353,7 +383,9 @@ Merge it by hand if you already have custom providers in that file. The template
 ```
 
 `contextWindow` is filled in when the proxy knows the model's context (configured or advertised
-limits). Other optional per-model fields: `maxTokens` (default 16384),
+limits). [Reasoning models](#reasoning-models) get `reasoning`, a `thinkingLevelMap` and the
+`compat` telling pi to send `reasoning_effort`: switch level with pi's thinking-level shortcut
+(Shift+Tab). Other optional per-model fields: `maxTokens` (default 16384),
 `reasoning`, `input`. Then select a `llm-proxy` model from pi's model selector.
 
 No `compat` setting is needed for Mistral providers: the proxy already drops or rewrites the
@@ -390,7 +422,8 @@ curl -s -H "Authorization: Bearer $LLM_PROXY_LOCAL_KEY" \
 ```
 
 Merge the `llm-proxy` entry into your existing configuration, then pick a model with `/models`
-or set `"model": "llm-proxy/mistral-medium"`. `limit.context` is filled in when the proxy knows
+or set `"model": "llm-proxy/mistral-medium"`. [Reasoning models](#reasoning-models) get one
+variant per effort: cycle them in the TUI, or pick one with `--model llm-proxy/inkling-2-mini#high`. `limit.context` is filled in when the proxy knows
 the model's context; you may add `"output"` to it, e.g. `"limit": { "context": 128000, "output": 8192 }`.
 
 opencode sends OpenAI-only fields (`max_completion_tokens`, `stream_options`, `strict` in tool
@@ -458,7 +491,7 @@ The tests start fake providers in the JVM and check round-robin, model discovery
 duplicates, filters, refresh, failures), context limits, silent truncation detection, the
 context probe, model rewriting, request normalization, failover on 429/5xx/network errors,
 cooldowns, waiting when all targets are cooling, 401/404 handling, streaming, models listing,
-client templates, authentication, and configuration validation.
+client templates, reasoning models, authentication, and configuration validation.
 
 ## Code style
 

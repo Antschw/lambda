@@ -3,7 +3,9 @@ package fr.antschw.llmproxy.http;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import fr.antschw.llmproxy.routing.ReasoningModels;
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -90,6 +92,32 @@ class RequestNormalizerTest {
 
     assertThat(RequestNormalizer.normalizeChatCompletions(request)).isEmpty();
     assertThat(request).isEqualTo(parse(body));
+  }
+
+  @Test
+  void keepsReasoningEffortForReasoningModels() throws IOException {
+    ReasoningModels reasoning =
+        new ReasoningModels(Map.of("*inkling*", List.of("none", "low", "medium", "high", "max")));
+
+    ObjectNode kept = parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"high\"}");
+    assertThat(RequestNormalizer.normalizeChatCompletions(kept, reasoning)).isEmpty();
+    assertThat(kept.path("reasoning_effort").asText()).isEqualTo("high");
+
+    ObjectNode clamped =
+        parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"xhigh\"}");
+    assertThat(RequestNormalizer.normalizeChatCompletions(clamped, reasoning))
+        .containsExactly("replaced reasoning_effort xhigh with max");
+    assertThat(clamped.path("reasoning_effort").asText()).isEqualTo("max");
+
+    ObjectNode unknown =
+        parse("{\"model\":\"inkling-2-mini\",\"reasoning_effort\":\"turbo\"}");
+    assertThat(RequestNormalizer.normalizeChatCompletions(unknown, reasoning))
+        .containsExactly("removed reasoning_effort");
+
+    ObjectNode other = parse("{\"model\":\"mistral-small\",\"reasoning_effort\":\"high\"}");
+    assertThat(RequestNormalizer.normalizeChatCompletions(other, reasoning))
+        .containsExactly("removed reasoning_effort");
+    assertThat(other.has("reasoning_effort")).isFalse();
   }
 
   private static ObjectNode parse(String json) throws IOException {

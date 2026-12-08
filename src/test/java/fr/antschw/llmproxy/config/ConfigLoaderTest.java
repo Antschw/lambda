@@ -129,6 +129,7 @@ class ConfigLoaderTest {
     assertThat(config.models()).containsKey("coder");
     assertThat(config.listen()).isEqualTo(new ProxyConfig.Listen("127.0.0.1", 4000));
     assertThat(config.localApiKeys()).isEmpty();
+    assertThat(config.reasoningModels()).containsKey("*inkling-2-mini*");
   }
 
   static Stream<Arguments> invalidConfigurations() {
@@ -170,7 +171,12 @@ class ConfigLoaderTest {
         Arguments.of(
             passthrough + ", \"context\": {\"charsPerToken\": 0}}",
             "charsPerToken must be greater than 0"),
-        Arguments.of(passthrough + ", \"context\": {\"truncationRatio\": 2}}", "truncationRatio"));
+        Arguments.of(passthrough + ", \"context\": {\"truncationRatio\": 2}}", "truncationRatio"),
+        Arguments.of(
+            passthrough + ", \"reasoningModels\": {\"m\": [\"turbo\"]}}",
+            "unknown effort 'turbo'"),
+        Arguments.of(
+            passthrough + ", \"reasoningModels\": {\"m\": \"high\"}}", "must be a list"));
   }
 
   @ParameterizedTest

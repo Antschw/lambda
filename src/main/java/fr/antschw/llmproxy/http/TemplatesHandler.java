@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
+import fr.antschw.llmproxy.routing.ReasoningModels;
 import fr.antschw.llmproxy.routing.TargetPool;
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -25,6 +27,10 @@ import java.util.Optional;
  * The base URL is built from the request's {@code Host} header (and {@code X-Forwarded-Proto}), so
  * it is right however the proxy is reached. The API key is referenced through the {@code
  * LLM_PROXY_LOCAL_KEY} environment variable, never written in the template.
+ *
+ * <p>Models configured in {@code reasoningModels} are declared as reasoning models with one level
+ * per accepted effort: opencode {@code variants} setting {@code reasoningEffort}, and a pi {@code
+ * thinkingLevelMap} sending {@code reasoning_effort} (pi's {@code off} maps to {@code none}).
  */
 final class TemplatesHandler {
 
@@ -34,10 +40,16 @@ final class TemplatesHandler {
 
   private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
-  private final TargetPool pool;
+  /** pi thinking levels, from the least to the most reasoning; {@code off} stands for none. */
+  private static final List<String> PI_LEVELS =
+      List.of("off", "minimal", "low", "medium", "high", "xhigh", "max");
 
-  TemplatesHandler(TargetPool pool) {
+  private final TargetPool pool;
+  private final ReasoningModels reasoning;
+
+  TemplatesHandler(TargetPool pool, ReasoningModels reasoning) {
     this.pool = pool;
+    this.reasoning = reasoning;
   }
 
   /**
@@ -49,8 +61,8 @@ final class TemplatesHandler {
     Map<String, Optional<Long>> models = new LinkedHashMap<>();
     pool.modelNames().forEach(model -> models.put(model, pool.largestContextLimit(model)));
     switch (name) {
-      case "opencode.json" -> Responses.json(exchange, 200, opencode(baseUrl, models));
-      case "pi.json" -> Responses.json(exchange, 200, pi(baseUrl, models));
+      case "opencode.json" -> Responses.json(exchange, 200, opencode(baseUrl, models, reasoning));
+      case "pi.json" -> Responses.json(exchange, 200, pi(baseUrl, models, reasoning));
       default ->
           Responses.error(
               exchange,
@@ -61,7 +73,8 @@ final class TemplatesHandler {
     }
   }
 
-  static ObjectNode opencode(String baseUrl, Map<String, Optional<Long>> models) {
+  static ObjectNode opencode(
+      String baseUrl, Map<String, Optional<Long>> models, ReasoningModels reasoning) {
     ObjectNode root = NODES.objectNode().put("$schema", "https://opencode.ai/config.json");
     ObjectNode provider =
         root.putObject("provider")
@@ -76,11 +89,19 @@ final class TemplatesHandler {
     models.forEach((model, limit) -> {
       ObjectNode entry = list.putObject(model).put("name", model);
       limit.ifPresent(tokens -> entry.putObject("limit").put("context", tokens));
+      reasoning
+          .effortsFor(model)
+          .ifPresent(efforts -> {
+            entry.put("reasoning", true);
+            ObjectNode variants = entry.putObject("variants");
+            efforts.forEach(effort -> variants.putObject(effort).put("reasoningEffort", effort));
+          });
     });
     return root;
   }
 
-  static ObjectNode pi(String baseUrl, Map<String, Optional<Long>> models) {
+  static ObjectNode pi(
+      String baseUrl, Map<String, Optional<Long>> models, ReasoningModels reasoning) {
     ObjectNode root =
         NODES.objectNode().put("$schema", "https://pi.dev/schemas/models.schema.json");
     ObjectNode provider =
@@ -94,6 +115,24 @@ final class TemplatesHandler {
     models.forEach((model, limit) -> {
       ObjectNode entry = list.addObject().put("id", model).put("name", model);
       limit.ifPresent(tokens -> entry.put("contextWindow", tokens));
+      reasoning
+          .effortsFor(model)
+          .ifPresent(efforts -> {
+            entry.put("reasoning", true);
+            ObjectNode levels = entry.putObject("thinkingLevelMap");
+            for (int i = 0; i < PI_LEVELS.size(); i++) {
+              String effort = ReasoningModels.LEVELS.get(i);
+              if (efforts.contains(effort)) {
+                levels.put(PI_LEVELS.get(i), effort);
+              } else {
+                levels.putNull(PI_LEVELS.get(i));
+              }
+            }
+            entry
+                .putObject("compat")
+                .put("supportsReasoningEffort", true)
+                .put("thinkingFormat", "openai");
+          });
     });
     return root;
   }

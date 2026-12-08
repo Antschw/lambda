@@ -2,8 +2,10 @@ package fr.antschw.llmproxy.http;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import fr.antschw.llmproxy.routing.ReasoningModels;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Rewrites chat completion requests so that upstreams with a strict Mistral-like schema accept
@@ -17,8 +19,9 @@ import java.util.List;
  * <ul>
  *   <li>renames {@code max_completion_tokens} to {@code max_tokens} (an existing {@code max_tokens}
  *       wins);
- *   <li>removes {@code stream_options}, {@code store}, {@code reasoning_effort} and {@code
- *       parallel_tool_calls};
+ *   <li>removes {@code stream_options}, {@code store} and {@code parallel_tool_calls};
+ *   <li>removes {@code reasoning_effort}, except for the configured {@link ReasoningModels}: there it
+ *       is kept, or replaced by the closest effort the model accepts;
  *   <li>removes {@code strict} from every {@code tools[].function};
  *   <li>turns the {@code developer} message role into {@code system}.
  * </ul>
@@ -32,7 +35,9 @@ final class RequestNormalizer {
   static final String CHAT_COMPLETIONS = "/chat/completions";
 
   private static final List<String> UNSUPPORTED_FIELDS =
-      List.of("stream_options", "store", "reasoning_effort", "parallel_tool_calls");
+      List.of("stream_options", "store", "parallel_tool_calls");
+
+  private static final String REASONING_EFFORT = "reasoning_effort";
 
   private RequestNormalizer() {}
 
@@ -43,7 +48,34 @@ final class RequestNormalizer {
    * @return the changes made, described for the logs; empty when the request was left untouched
    */
   static List<String> normalizeChatCompletions(ObjectNode request) {
+    return normalizeChatCompletions(request, ReasoningModels.NONE);
+  }
+
+  /**
+   * Rewrites a chat completion request in place.
+   *
+   * @param request the request body
+   * @param reasoning models whose {@code reasoning_effort} is forwarded
+   * @return the changes made, described for the logs; empty when the request was left untouched
+   */
+  static List<String> normalizeChatCompletions(ObjectNode request, ReasoningModels reasoning) {
     List<String> changes = new ArrayList<>();
+
+    String model = request.path("model").isTextual() ? request.get("model").asText() : null;
+    Optional<List<String>> efforts = reasoning.effortsFor(model);
+    JsonNode effort = request.get(REASONING_EFFORT);
+    if (effort != null) {
+      Optional<String> forwarded =
+          efforts.flatMap(accepted -> ReasoningModels.closest(effort.asText(), accepted));
+      if (forwarded.isEmpty()) {
+        request.remove(REASONING_EFFORT);
+        changes.add("removed " + REASONING_EFFORT);
+      } else if (!forwarded.get().equals(effort.asText())) {
+        request.put(REASONING_EFFORT, forwarded.get());
+        changes.add(
+            "replaced " + REASONING_EFFORT + " " + effort.asText() + " with " + forwarded.get());
+      }
+    }
 
     JsonNode maxCompletionTokens = request.remove("max_completion_tokens");
     if (maxCompletionTokens != null) {

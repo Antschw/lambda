@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.HttpExchange;
 import fr.antschw.llmproxy.config.ProxyConfig;
 import fr.antschw.llmproxy.routing.ContextEstimator;
+import fr.antschw.llmproxy.routing.ReasoningModels;
 import fr.antschw.llmproxy.routing.RetryAfter;
 import fr.antschw.llmproxy.routing.Target;
 import fr.antschw.llmproxy.routing.TargetPool;
@@ -108,9 +109,11 @@ final class ForwardingHandler {
   private final TargetPool pool;
   private final HttpClient client;
   private final Clock clock;
+  private final ReasoningModels reasoning;
 
   ForwardingHandler(ProxyConfig config, TargetPool pool, HttpClient client, Clock clock) {
     this.config = config;
+    this.reasoning = new ReasoningModels(config.reasoningModels());
     this.pool = pool;
     this.client = client;
     this.clock = clock;
@@ -129,7 +132,7 @@ final class ForwardingHandler {
     ObjectNode json = parseJsonObject(body);
     if (json != null && apiPath.equals(RequestNormalizer.CHAT_COMPLETIONS)) {
       ObjectNode normalized = json.deepCopy();
-      List<String> changes = RequestNormalizer.normalizeChatCompletions(normalized);
+      List<String> changes = RequestNormalizer.normalizeChatCompletions(normalized, reasoning);
       if (!changes.isEmpty()) {
         LOG.debug("Request normalized: {}", String.join(", ", changes));
         json = normalized;
