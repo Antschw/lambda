@@ -20,6 +20,8 @@ import java.util.Set;
  * @param timeouts network timeouts
  * @param discovery automatic model discovery tuning
  * @param context request size estimation and truncation detection
+ * @param reasoningModels model glob pattern to the {@code reasoning_effort} values its upstreams
+ *     accept, first match wins; {@code reasoning_effort} is dropped for every other model
  */
 public record ProxyConfig(
     Listen listen,
@@ -30,7 +32,8 @@ public record ProxyConfig(
     Retry retry,
     Timeouts timeouts,
     Discovery discovery,
-    Context context) {
+    Context context,
+    Map<String, List<String>> reasoningModels) {
 
   public ProxyConfig {
     Objects.requireNonNull(listen, "listen");
@@ -42,6 +45,8 @@ public record ProxyConfig(
     Objects.requireNonNull(timeouts, "timeouts");
     Objects.requireNonNull(discovery, "discovery");
     Objects.requireNonNull(context, "context");
+    reasoningModels =
+        java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(reasoningModels));
   }
 
   /**

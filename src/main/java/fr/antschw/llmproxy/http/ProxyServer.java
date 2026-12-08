@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import fr.antschw.llmproxy.config.ProxyConfig;
 import fr.antschw.llmproxy.routing.ModelDiscovery;
+import fr.antschw.llmproxy.routing.ReasoningModels;
 import fr.antschw.llmproxy.routing.TargetPool;
 import fr.antschw.llmproxy.routing.TargetPool.TargetStatus;
 import java.io.IOException;
@@ -79,7 +80,7 @@ public final class ProxyServer implements AutoCloseable {
             .executor(executor)
             .build();
     this.forwarding = new ForwardingHandler(config, pool, client, clock);
-    this.templates = new TemplatesHandler(pool);
+    this.templates = new TemplatesHandler(pool, new ReasoningModels(config.reasoningModels()));
     this.discovery = new ModelDiscovery(config, client);
   }
 
